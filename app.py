@@ -35,6 +35,11 @@ def is_valid_uuid(value) -> bool:
         return False
 
 
+def clean_optional_text(value):
+    text = (value or "").strip() if isinstance(value, str) else None
+    return text or None
+
+
 def get_bearer_token():
     auth_header = request.headers.get("Authorization", "")
     parts = auth_header.split(" ", 1)
@@ -293,7 +298,7 @@ def setup_account():
     data = request.get_json(silent=True) or {}
     caregiver_name = (data.get("caregiver_name") or "").strip()
     preferred_language = (data.get("preferred_language") or "en").strip() or "en"
-    phone = data.get("phone")
+    phone = clean_optional_text(data.get("phone"))
     elder_name = (data.get("elder_name") or "").strip()
     elder_language = (data.get("elder_language") or preferred_language).strip() or preferred_language
 
@@ -370,7 +375,7 @@ def add_elder():
                 "full_name": full_name,
                 "role": "user",
                 "preferred_language": (data.get("preferred_language") or "en").strip() or "en",
-                "phone": data.get("phone"),
+                "phone": clean_optional_text(data.get("phone")),
             })
             .execute()
         )
@@ -396,6 +401,8 @@ def create_profile():
     if role not in ("user", "caregiver"):
         return jsonify({"error": "role must be 'user' or 'caregiver'"}), 400
 
+    phone = clean_optional_text(data.get("phone"))
+
     try:
         my_profile = get_profile_by_auth_user(g.auth_user_id)
         if role == "caregiver":
@@ -405,7 +412,7 @@ def create_profile():
                     .update({
                         "full_name": full_name,
                         "preferred_language": data.get("preferred_language", "en"),
-                        "phone": data.get("phone"),
+                        "phone": phone,
                     })
                     .eq("id", my_profile["id"])
                     .execute()
@@ -417,7 +424,7 @@ def create_profile():
                     "full_name": full_name,
                     "role": "caregiver",
                     "preferred_language": data.get("preferred_language", "en"),
-                    "phone": data.get("phone"),
+                    "phone": phone,
                     "auth_user_id": g.auth_user_id,
                 })
                 .execute()
@@ -432,7 +439,7 @@ def create_profile():
                 "full_name": full_name,
                 "role": "user",
                 "preferred_language": data.get("preferred_language", "en"),
-                "phone": data.get("phone"),
+                "phone": phone,
             })
             .execute()
         )
